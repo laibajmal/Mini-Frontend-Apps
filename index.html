@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow – Signup & To-Do</title>
+  <style>
+
+    /* =====================================================
+       DESIGN TOKENS
+    ===================================================== */
+    :root {
+      --bg-from:  #0f0c29;
+      --bg-mid:   #302b63;
+      --bg-to:    #24243e;
+
+      --card-bg:     rgba(255,255,255,0.08);
+      --card-border: rgba(255,255,255,0.15);
+
+      --text-1: #f0eeff;
+      --text-2: rgba(240,238,255,0.60);
+      --text-3: rgba(240,238,255,0.30);
+
+      --input-bg:    rgba(255,255,255,0.07);
+      --input-bd:    rgba(255,255,255,0.18);
+      --focus-glow:  rgba(147,112,255,0.55);
+
+      --green:  #34d399;
+      --red:    #f87171;
+      --purple: #9370ff;
+      --purple2:#c084fc;
+
+      --grad-brand: linear-gradient(135deg,#9370ff,#c084fc,#f472b6);
+      --grad-btn:   linear-gradient(135deg,#7c3aed,#9333ea,#a855f7);
+
+      --r-sm: 6px;
+      --r-md: 12px;
+      --r-lg: 20px;
+
+      --shadow: 0 8px 40px rgba(0,0,0,0.5);
+      --ease: 0.2s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* =====================================================
+       RESET
+    ===================================================== */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    ul{list-style:none}
+    button{cursor:pointer;font-family:inherit}
+    html{font-size:16px}
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: var(--text-1);
+      background: linear-gradient(135deg, var(--bg-from), var(--bg-mid) 50%, var(--bg-to));
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* =====================================================
+       BACKGROUND ORBS
+    ===================================================== */
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(80px); pointer-events: none; z-index: 0;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+    .orb-a { width:420px;height:420px;background:rgba(138,43,226,.35);top:-120px;left:-120px; }
+    .orb-b { width:350px;height:350px;background:rgba(72,61,248,.28);bottom:-80px;right:-80px;animation-delay:-6s; }
+    .orb-c { width:260px;height:260px;background:rgba(236,72,153,.22);top:40%;right:8%;animation-duration:10s; }
+    @keyframes drift {
+      from{transform:translateY(0) scale(1)}
+      to  {transform:translateY(28px) scale(1.05)}
+    }
+
+    /* =====================================================
+       PAGE SWITCHER
+       Only one .page is visible at a time.
+    ===================================================== */
+    .page { display: none; min-height: 100vh; position: relative; z-index: 1; }
+    .page.show { display: flex; }
+
+    /* =====================================================
+       SHARED: BRAND MARK
+    ===================================================== */
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .brand-icon {
+      font-size: 1.4rem;
+      background: var(--grad-brand);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .brand-name {
+      font-size: 1rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+      background: var(--grad-brand);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* =====================================================
+       SHARED: GLASS CARD
+    ===================================================== */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* =====================================================
+       SHARED: BUTTONS
+    ===================================================== */
+    .btn-primary {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: .85rem 1.5rem;
+      background: var(--grad-btn); color: #fff;
+      border: none; border-radius: var(--r-md);
+      font-size: .95rem; font-weight: 700; letter-spacing: .03em;
+      box-shadow: 0 4px 20px rgba(124,58,237,.45);
+      transition: transform var(--ease), box-shadow var(--ease);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(124,58,237,.6); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: .4rem 1rem;
+      background: rgba(255,255,255,.08); color: var(--text-1);
+      border: 1px solid rgba(255,255,255,.15); border-radius: var(--r-sm);
+      font-size: .82rem; font-weight: 600;
+      transition: background var(--ease), transform var(--ease);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,.16); transform: translateY(-1px); }
+
+    .btn-add {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: .7rem 1.4rem;
+      background: var(--grad-btn); color: #fff;
+      border: none; border-radius: var(--r-md);
+      font-size: .93rem; font-weight: 700;
+      box-shadow: 0 4px 16px rgba(124,58,237,.4);
+      transition: transform var(--ease), box-shadow var(--ease);
+      white-space: nowrap;
+    }
+    .btn-add:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(124,58,237,.55); }
+    .btn-add:active { transform: translateY(0); }
+
+    .btn-danger {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: .4rem 1rem;
+      background: rgba(248,113,113,.12); color: var(--red);
+      border: 1px solid rgba(248,113,113,.25); border-radius: var(--r-sm);
+      font-size: .82rem; font-weight: 600;
+      transition: background var(--ease);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,.24); }
+
+    /* =====================================================
+       SHARED: FORM INPUT
+    ===================================================== */
+    .input {
+      width: 100%; padding: .72rem 1rem;
+      background: var(--input-bg); color: var(--text-1);
+      border: 1.5px solid var(--input-bd); border-radius: var(--r-md);
+      font-size: .93rem; font-family: inherit; outline: none;
+      transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
+    }
+    .input::placeholder { color: var(--text-3); }
+    .input:focus {
+      border-color: var(--focus-glow);
+      background: rgba(255,255,255,.10);
+      box-shadow: 0 0 0 3px rgba(147,112,255,.20);
+    }
+    .input.valid  { border-color: rgba(52,211,153,.7); }
+    .input.error  { border-color: var(--red); box-shadow: 0 0 0 3px rgba(248,113,113,.18); }
+
+    /* =====================================================
+       ██  SIGNUP PAGE  ██
+    ===================================================== */
+    #page-signup {
+      align-items: center; justify-content: center;
+      padding: 2.5rem 1rem;
+      flex-direction: column;
+    }
+    #page-signup .card {
+      width: 100%; max-width: 440px;
+      padding: 2.5rem 2rem;
+    }
+    #page-signup .brand { margin-bottom: 1.75rem; }
+
+    .signup-title {
+      font-size: 1.7rem; font-weight: 800; line-height: 1.2;
+      margin-bottom: .35rem;
+    }
+    .signup-sub {
+      font-size: .83rem; color: var(--text-2);
+      margin-bottom: 1.75rem;
+    }
+
+    /* Field wrapper */
+    .field { margin-bottom: 1.25rem; }
+    .field label {
+      display: block; font-size: .82rem; font-weight: 600;
+      color: rgba(240,238,255,.82); letter-spacing: .03em;
+      margin-bottom: .35rem;
+    }
+    /* For password fields: relative wrapper holds eye button */
+    .pw-wrap { position: relative; }
+    .pw-wrap .input { padding-right: 2.8rem; }
+    .eye-btn {
+      position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text-2);
+      display: flex; align-items: center; padding: 4px;
+      border-radius: 4px; transition: color var(--ease);
+    }
+    .eye-btn:hover { color: var(--text-1); }
+
+    /* Error text below field */
+    .err-msg {
+      display: block; font-size: .8rem; color: var(--red);
+      min-height: 1.1em; margin-top: .3rem;
+      opacity: 0; transform: translateY(-4px);
+      transition: opacity var(--ease), transform var(--ease);
+    }
+    .err-msg.show { opacity: 1; transform: translateY(0); }
+
+    .signup-footer {
+      margin-top: 1.25rem; text-align: center;
+      font-size: .82rem; color: var(--text-2);
+    }
+    .signup-footer a { color: var(--purple2); font-weight: 600; text-decoration: none; }
+    .signup-footer a:hover { text-decoration: underline; }
+
+    /* =====================================================
+       ██  TODO PAGE  ██
+    ===================================================== */
+    #page-todo { flex-direction: column; }
+
+    /* Header */
+    .todo-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .9rem 1.75rem;
+      background: rgba(255,255,255,.04);
+      border-bottom: 1px solid rgba(255,255,255,.09);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .todo-header-right { display: flex; align-items: center; gap: 1rem; }
+    #userGreeting { font-size: .83rem; color: var(--text-2); white-space: nowrap; }
+
+    /* Main */
+    .todo-body {
+      flex: 1; display: flex; justify-content: center;
+      padding: 1.75rem 1rem 3rem;
+    }
+    .todo-body .card {
+      width: 100%; max-width: 600px;
+      padding: 1.75rem;
+    }
+
+    /* Stats */
+    .stats {
+      display: flex; align-items: center;
+      padding: .9rem 1.25rem;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: var(--r-md);
+      margin-bottom: 1.25rem;
+    }
+    .stat { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .stat-num { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+    .stat-num.green { color: var(--green); }
+    .stat-num.purple { color: var(--purple2); }
+    .stat-lbl { font-size: .7rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .07em; }
+    .stat-div { width: 1px; height: 30px; background: rgba(255,255,255,.10); }
+
+    /* Add row */
+    .add-row { display: flex; gap: .6rem; margin-bottom: .3rem; }
+    .add-row .input { flex: 1; }
+    #taskErrMsg {
+      font-size: .8rem; color: var(--red); min-height: 1.1em;
+      margin-bottom: .75rem; display: block;
+      opacity: 0; transform: translateY(-4px);
+      transition: opacity var(--ease), transform var(--ease);
+    }
+    #taskErrMsg.show { opacity: 1; transform: translateY(0); }
+
+    /* Filters */
+    .filters {
+      display: flex; gap: 4px; padding: 4px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: var(--r-md);
+      margin-bottom: 1.2rem;
+    }
+    .filter-btn {
+      flex: 1; padding: .4rem .5rem;
+      background: transparent; color: var(--text-2);
+      border: none; border-radius: calc(var(--r-md) - 4px);
+      font-size: .82rem; font-weight: 500;
+      transition: background var(--ease), color var(--ease);
+    }
+    .filter-btn:hover { background: rgba(255,255,255,.07); color: var(--text-1); }
+    .filter-btn.active {
+      background: var(--grad-btn); color: #fff; font-weight: 700;
+      box-shadow: 0 2px 10px rgba(124,58,237,.35);
+    }
+
+    /* Task list */
+    #taskList { display: flex; flex-direction: column; gap: .55rem; }
+
+    /* Task item */
+    .task-item {
+      display: flex; align-items: center; gap: .9rem;
+      padding: .85rem 1rem;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: var(--r-md);
+      animation: popIn .22s ease forwards;
+      transition: transform var(--ease), border-color var(--ease);
+    }
+    .task-item:hover { transform: translateX(3px); border-color: rgba(255,255,255,.17); }
+    @keyframes popIn {
+      from{opacity:0;transform:translateY(6px)}
+      to  {opacity:1;transform:translateY(0)}
+    }
+    .task-item.done {
+      background: rgba(52,211,153,.06);
+      border-color: rgba(52,211,153,.22);
+      opacity: .72;
+    }
+
+    /* Circle checkbox */
+    .check-circle {
+      flex-shrink: 0; width: 22px; height: 22px;
+      border-radius: 50%; border: 2px solid rgba(255,255,255,.25);
+      background: transparent; display: flex; align-items: center; justify-content: center;
+      padding: 0; transition: background var(--ease), border-color var(--ease);
+    }
+    .check-circle:hover { border-color: var(--green); }
+    .task-item.done .check-circle { background: var(--green); border-color: var(--green); }
+
+    .check-icon { opacity: 0; transform: scale(.5); transition: opacity var(--ease), transform var(--ease); }
+    .task-item.done .check-icon { opacity: 1; transform: scale(1); }
+
+    .task-text { flex: 1; font-size: .93rem; line-height: 1.5; word-break: break-word; }
+    .task-item.done .task-text { text-decoration: line-through; color: var(--text-2); }
+
+    .del-btn {
+      flex-shrink: 0; width: 30px; height: 30px;
+      background: transparent; border: 1px solid transparent;
+      border-radius: var(--r-sm); color: var(--text-3);
+      display: flex; align-items: center; justify-content: center; padding: 0;
+      opacity: 0; transition: all var(--ease);
+    }
+    .task-item:hover .del-btn { opacity: 1; }
+    .del-btn:hover { color: var(--red); background: rgba(248,113,113,.13); border-color: rgba(248,113,113,.22); }
+
+    /* Empty state */
+    .empty {
+      display: none; flex-direction: column; align-items: center; gap: .6rem;
+      padding: 3rem 1rem; text-align: center;
+    }
+    .empty.show { display: flex; }
+    .empty-icon { font-size: 2.5rem; opacity: .45; }
+    .empty-txt { font-size: .83rem; color: var(--text-2); }
+
+    /* Footer */
+    .list-footer {
+      display: none; justify-content: flex-end;
+      margin-top: 1rem; padding-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .list-footer.show { display: flex; }
+
+    /* =====================================================
+       RESPONSIVE
+    ===================================================== */
+    @media(max-width:520px){
+      #page-signup .card { padding: 1.75rem 1.25rem; }
+      .signup-title { font-size: 1.4rem; }
+      .add-row { flex-direction: column; }
+      .btn-add { width: 100%; }
+      .todo-header { padding: .75rem 1rem; }
+      #userGreeting { display: none; }
+      .orb-b,.orb-c { display: none; }
+      .orb-a { width: 250px; height: 250px; }
+    }
+    @media(prefers-reduced-motion:reduce){
+      .orb,.task-item{animation:none}
+      *{transition-duration:.01ms!important}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background orbs -->
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+
+  <!-- ============================================================
+       PAGE 1: SIGNUP
+  ============================================================ -->
+  <div id="page-signup" class="page">
+    <div class="card">
+
+      <div class="brand">
+        <span class="brand-icon">✦</span>
+        <span class="brand-name">TaskFlow</span>
+      </div>
+
+      <h1 class="signup-title">Create your account</h1>
+      <p class="signup-sub">Organize your day, one task at a time.</p>
+
+      <form id="signupForm" novalidate>
+
+        <!-- Full Name -->
+        <div class="field">
+          <label for="inp-name">Full Name</label>
+          <input class="input" type="text" id="inp-name"
+                 placeholder="e.g. Laiba Ajmal" autocomplete="name" />
+          <span class="err-msg" id="err-name"></span>
+        </div>
+
+        <!-- Email -->
+        <div class="field">
+          <label for="inp-email">Email Address</label>
+          <input class="input" type="email" id="inp-email"
+                 placeholder="e.g. sara@example.com" autocomplete="email" />
+          <span class="err-msg" id="err-email"></span>
+        </div>
+
+        <!-- Password -->
+        <div class="field">
+          <label for="inp-pw">Password</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="inp-pw"
+                   placeholder="Min. 8 characters" autocomplete="new-password" />
+            <button type="button" class="eye-btn" id="eye-pw" aria-label="Show password">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                   stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <span class="err-msg" id="err-pw"></span>
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="field">
+          <label for="inp-cpw">Confirm Password</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="inp-cpw"
+                   placeholder="Repeat your password" autocomplete="new-password" />
+            <button type="button" class="eye-btn" id="eye-cpw" aria-label="Show password">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                   stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <span class="err-msg" id="err-cpw"></span>
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top:.5rem">
+          Create Account &nbsp;→
+        </button>
+
+      </form>
+
+      <p class="signup-footer">
+        Already have an account?
+        <a href="#" id="linkToTodo">Go to My Tasks</a>
+      </p>
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       PAGE 2: TODO
+  ============================================================ -->
+  <div id="page-todo" class="page">
+
+    <header class="todo-header">
+      <div class="brand">
+        <span class="brand-icon">✦</span>
+        <span class="brand-name">TaskFlow</span>
+      </div>
+      <div class="todo-header-right">
+        <span id="userGreeting">Hello!</span>
+        <button class="btn-ghost" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+
+    <div class="todo-body">
+      <div class="card">
+
+        <!-- Stats -->
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-num" id="cntTotal">0</span>
+            <span class="stat-lbl">Total</span>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat">
+            <span class="stat-num green" id="cntDone">0</span>
+            <span class="stat-lbl">Done</span>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat">
+            <span class="stat-num purple" id="cntLeft">0</span>
+            <span class="stat-lbl">Remaining</span>
+          </div>
+        </div>
+
+        <!-- Add task -->
+        <div class="add-row">
+          <input class="input" type="text" id="taskInput"
+                 placeholder="What needs to be done?" maxlength="200" autocomplete="off" />
+          <button class="btn-add" id="addBtn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add
+          </button>
+        </div>
+        <span id="taskErrMsg"></span>
+
+        <!-- Filters -->
+        <div class="filters">
+          <button class="filter-btn active" data-f="all">All</button>
+          <button class="filter-btn" data-f="active">Active</button>
+          <button class="filter-btn" data-f="done">Done</button>
+        </div>
+
+        <!-- Task list -->
+        <ul id="taskList"></ul>
+
+        <!-- Empty state -->
+        <div class="empty" id="emptyState">
+          <span class="empty-icon">📋</span>
+          <p class="empty-txt">No tasks here. Add one above!</p>
+        </div>
+
+        <!-- Footer -->
+        <div class="list-footer" id="listFooter">
+          <button class="btn-danger" id="clearDoneBtn">Clear completed</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+
+    /* =========================================================
+       UTILITY: show / hide pages
+    ========================================================= */
+    function showPage(name) {
+      // Hide all pages first
+      document.querySelectorAll('.page').forEach(function(p) {
+        p.classList.remove('show');
+      });
+      // Show the requested one
+      document.getElementById('page-' + name).classList.add('show');
+    }
+
+
+    /* =========================================================
+       SIGNUP – element refs
+    ========================================================= */
+    var form   = document.getElementById('signupForm');
+    var inpName  = document.getElementById('inp-name');
+    var inpEmail = document.getElementById('inp-email');
+    var inpPw    = document.getElementById('inp-pw');
+    var inpCpw   = document.getElementById('inp-cpw');
+
+    var errName  = document.getElementById('err-name');
+    var errEmail = document.getElementById('err-email');
+    var errPw    = document.getElementById('err-pw');
+    var errCpw   = document.getElementById('err-cpw');
+
+
+    /* ---- helpers ---- */
+    function setErr(inp, span, msg) {
+      span.textContent = msg;
+      span.classList.add('show');
+      inp.classList.remove('valid');
+      inp.classList.add('error');
+    }
+    function clrErr(inp, span) {
+      span.textContent = '';
+      span.classList.remove('show');
+      inp.classList.remove('error');
+      inp.classList.add('valid');
+    }
+
+
+    /* ---- validators (return true = valid) ---- */
+    function chkName() {
+      var v = inpName.value.trim();
+      if (!v)               { setErr(inpName, errName, 'Full name is required.');                    return false; }
+      if (v.length < 3)     { setErr(inpName, errName, 'Name must be at least 3 characters.');       return false; }
+      if (!/^[A-Za-z\s]+$/.test(v)) { setErr(inpName, errName, 'Only letters and spaces allowed.'); return false; }
+      clrErr(inpName, errName);
+      return true;
+    }
+
+    function chkEmail() {
+      var v = inpEmail.value.trim();
+      if (!v) { setErr(inpEmail, errEmail, 'Email is required.'); return false; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+        setErr(inpEmail, errEmail, 'Enter a valid email (e.g. you@example.com).');
+        return false;
+      }
+      clrErr(inpEmail, errEmail);
+      return true;
+    }
+
+    function chkPw() {
+      var v = inpPw.value;
+      if (!v)           { setErr(inpPw, errPw, 'Password is required.');                           return false; }
+      if (v.length < 8) { setErr(inpPw, errPw, 'Password must be at least 8 characters.');         return false; }
+      if (!/[A-Z]/.test(v)) { setErr(inpPw, errPw, 'Add at least one uppercase letter (A-Z).');   return false; }
+      if (!/[a-z]/.test(v)) { setErr(inpPw, errPw, 'Add at least one lowercase letter (a-z).');   return false; }
+      if (!/[0-9]/.test(v)) { setErr(inpPw, errPw, 'Add at least one number (0-9).');              return false; }
+      if (!/[^A-Za-z0-9]/.test(v)) { setErr(inpPw, errPw, 'Add at least one special character.'); return false; }
+      clrErr(inpPw, errPw);
+      return true;
+    }
+
+    function chkCpw() {
+      var v = inpCpw.value;
+      if (!v)                 { setErr(inpCpw, errCpw, 'Please confirm your password.'); return false; }
+      if (v !== inpPw.value)  { setErr(inpCpw, errCpw, 'Passwords do not match.');       return false; }
+      clrErr(inpCpw, errCpw);
+      return true;
+    }
+
+
+    /* ---- real-time feedback ---- */
+    inpName.addEventListener('input',  chkName);
+    inpEmail.addEventListener('input', chkEmail);
+    inpPw.addEventListener('input', function() {
+      chkPw();
+      if (inpCpw.value) chkCpw();
+    });
+    inpCpw.addEventListener('input', chkCpw);
+
+
+    /* ---- FORM SUBMIT ---- */
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      // Run every validator (all four must run so all errors appear)
+      var n  = chkName();
+      var em = chkEmail();
+      var pw = chkPw();
+      var cp = chkCpw();
+
+      // If any failed, stop here
+      if (!n || !em || !pw || !cp) return;
+
+      // All valid → save user then switch to To-Do page
+      var user = {
+        name:  inpName.value.trim(),
+        email: inpEmail.value.trim()
+      };
+      localStorage.setItem('taskflow_user', JSON.stringify(user));
+
+      // Boot the todo page with this user's data
+      bootTodo(user);
+      showPage('todo');
+    });
+
+
+    /* ---- password eye toggles ---- */
+    function eyeToggle(inputEl, btnEl) {
+      if (inputEl.type === 'password') {
+        inputEl.type = 'text';
+        btnEl.style.color = '#f0eeff';
+      } else {
+        inputEl.type = 'password';
+        btnEl.style.color = '';
+      }
+    }
+    document.getElementById('eye-pw').addEventListener('click',  function(){ eyeToggle(inpPw,  this); });
+    document.getElementById('eye-cpw').addEventListener('click', function(){ eyeToggle(inpCpw, this); });
+
+
+    /* ---- "Go to My Tasks" link ---- */
+    document.getElementById('linkToTodo').addEventListener('click', function(e) {
+      e.preventDefault();
+      var saved = localStorage.getItem('taskflow_user');
+      if (saved) {
+        bootTodo(JSON.parse(saved));
+        showPage('todo');
+      }
+    });
+
+
+    /* =========================================================
+       TODO – element refs
+    ========================================================= */
+    var taskInput   = document.getElementById('taskInput');
+    var addBtn      = document.getElementById('addBtn');
+    var taskErrMsg  = document.getElementById('taskErrMsg');
+    var taskListEl  = document.getElementById('taskList');
+    var emptyState  = document.getElementById('emptyState');
+    var listFooter  = document.getElementById('listFooter');
+    var clearDoneBtn= document.getElementById('clearDoneBtn');
+    var filterBtns  = document.querySelectorAll('.filter-btn');
+    var greetingEl  = document.getElementById('userGreeting');
+
+    var cntTotal = document.getElementById('cntTotal');
+    var cntDone  = document.getElementById('cntDone');
+    var cntLeft  = document.getElementById('cntLeft');
+
+
+    /* ---- state ---- */
+    var tasks         = [];   // array of { id, text, done }
+    var activeFilter  = 'all';
+
+
+    /* ---- localStorage ---- */
+    function saveTasks() {
+      localStorage.setItem('taskflow_tasks', JSON.stringify(tasks));
+    }
+    function loadTasks() {
+      var raw = localStorage.getItem('taskflow_tasks');
+      return raw ? JSON.parse(raw) : [];
+    }
+
+
+    /* ---- render ---- */
+    function render() {
+      // Filter
+      var list;
+      if (activeFilter === 'active') {
+        list = tasks.filter(function(t){ return !t.done; });
+      } else if (activeFilter === 'done') {
+        list = tasks.filter(function(t){ return  t.done; });
+      } else {
+        list = tasks;
+      }
+
+      // Clear DOM list
+      taskListEl.innerHTML = '';
+
+      if (list.length === 0) {
+        emptyState.classList.add('show');
+      } else {
+        emptyState.classList.remove('show');
+        list.forEach(function(t) {
+          taskListEl.appendChild(makeItem(t));
+        });
+      }
+
+      // Show/hide clear-done footer
+      var hasDone = tasks.some(function(t){ return t.done; });
+      if (hasDone) listFooter.classList.add('show');
+      else         listFooter.classList.remove('show');
+
+      // Stats
+      var total = tasks.length;
+      var done  = tasks.filter(function(t){ return t.done; }).length;
+      cntTotal.textContent = total;
+      cntDone.textContent  = done;
+      cntLeft.textContent  = total - done;
+    }
+
+
+    /* ---- build one <li> ---- */
+    function makeItem(task) {
+      var li = document.createElement('li');
+      li.className = 'task-item' + (task.done ? ' done' : '');
+      li.dataset.id = task.id;
+
+      // Check circle button
+      var circle = document.createElement('button');
+      circle.className = 'check-circle';
+      circle.setAttribute('aria-label', task.done ? 'Mark incomplete' : 'Mark complete');
+      circle.innerHTML =
+        '<svg class="check-icon" viewBox="0 0 12 10" width="12" height="10"' +
+        ' fill="none" stroke="#fff" stroke-width="2"' +
+        ' stroke-linecap="round" stroke-linejoin="round">' +
+        '<polyline points="1,5 4,8 11,1"/></svg>';
+      circle.addEventListener('click', function() { toggleDone(task.id); });
+
+      // Text
+      var span = document.createElement('span');
+      span.className = 'task-text';
+      span.textContent = task.text;   // .textContent is XSS-safe (no innerHTML needed)
+
+      // Delete button
+      var del = document.createElement('button');
+      del.className = 'del-btn';
+      del.setAttribute('aria-label', 'Delete task');
+      del.innerHTML =
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none"' +
+        ' stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+        '<polyline points="3,6 5,6 21,6"/>' +
+        '<path d="M19,6l-1,14H6L5,6"/>' +
+        '<path d="M10,11v6"/><path d="M14,11v6"/>' +
+        '<path d="M9,6V4h6v2"/></svg>';
+      del.addEventListener('click', function() { deleteTask(task.id); });
+
+      li.appendChild(circle);
+      li.appendChild(span);
+      li.appendChild(del);
+      return li;
+    }
+
+
+    /* ---- actions ---- */
+    function addTask() {
+      var text = taskInput.value.trim();
+      if (!text) {
+        taskErrMsg.textContent = 'Please type a task before adding.';
+        taskErrMsg.classList.add('show');
+        taskInput.focus();
+        return;
+      }
+      taskErrMsg.classList.remove('show');
+
+      tasks.unshift({ id: Date.now(), text: text, done: false });
+      saveTasks();
+      render();
+      taskInput.value = '';
+      taskInput.focus();
+    }
+
+    function toggleDone(id) {
+      tasks.forEach(function(t){ if (t.id === id) t.done = !t.done; });
+      saveTasks();
+      render();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(function(t){ return t.id !== id; });
+      saveTasks();
+      render();
+    }
+
+    function clearDone() {
+      tasks = tasks.filter(function(t){ return !t.done; });
+      saveTasks();
+      render();
+    }
+
+
+    /* ---- todo event listeners ---- */
+    addBtn.addEventListener('click', addTask);
+    taskInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') addTask(); });
+    taskInput.addEventListener('input', function(){
+      if (taskInput.value.trim()) taskErrMsg.classList.remove('show');
+    });
+    clearDoneBtn.addEventListener('click', clearDone);
+
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        filterBtns.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        activeFilter = btn.dataset.f;
+        render();
+      });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+      localStorage.removeItem('taskflow_user');
+      showPage('signup');
+    });
+
+
+    /* =========================================================
+       bootTodo – initialize todo page for a given user object
+    ========================================================= */
+    function bootTodo(user) {
+      // Greet by first name
+      var first = user.name.split(' ')[0];
+      greetingEl.textContent = 'Hello, ' + first + '! 👋';
+
+      // Load tasks
+      tasks = loadTasks();
+
+      // Reset filter UI
+      activeFilter = 'all';
+      filterBtns.forEach(function(b){ b.classList.remove('active'); });
+      document.querySelector('.filter-btn[data-f="all"]').classList.add('active');
+
+      render();
+    }
+
+
+    /* =========================================================
+       STARTUP – decide which page to show on load
+    ========================================================= */
+    (function start() {
+      var raw = localStorage.getItem('taskflow_user');
+      if (raw) {
+        // Returning user → go straight to todo
+        bootTodo(JSON.parse(raw));
+        showPage('todo');
+      } else {
+        // New user → show signup
+        showPage('signup');
+      }
+    }());
+
+  </script>
+</body>
+</html>
